@@ -83,16 +83,13 @@ As input, you can provide either:
 
 * A simple floating-point Julian Date for ``jd`` and the value 0.0 for
   ``fr``, if you are happy with the precision of a 64-bit floating point
-  number.  Note that modern Julian Dates are greater than 2,450,000
-  which means that nearly half of the precision of a 64-bit float will
-  be consumed by the whole part that specifies the day.  The remaining
-  digits will provide a precision for the fraction of around 20.1 µs.
-  This should be no problem for the accuracy of your result — satellite
-  positions are usually off by a few kilometers anyway, far less than a
-  satellite moves in 20.1 µs — but if you run a solver that dives down
-  into the microseconds while searching for a rising or setting time,
-  the solver might be bothered by the 20.1 µs plateau between each jump
-  in the satellite’s position.
+  number.  At the Julian Date in the example above, adjacent 64-bit
+  floats are about 40.2 µs apart, so rounding to the nearest float can
+  shift the time by up to 20.1 µs.  At 7.7 km/s that rounding error
+  corresponds to about 15 cm along the orbit, much smaller than the
+  typical position uncertainty of a TLE.  A solver searching for a
+  rising or setting time can still encounter a plateau: nearby trial
+  times that round to the same float give the same position.
 
 * Or, you can provide a coarse date ``jd`` plus a very precise fraction
   ``fr`` that supplies the rest of the value.  The Julian Date for which
