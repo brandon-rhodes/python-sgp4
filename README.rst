@@ -141,7 +141,18 @@ getting loaded correctly, try calling the slow pure-Python version of
 >>> from sgp4.io import twoline2rv
 >>> assert twoline2rv(s, t, wgs72)
 
-Any TLE formatting errors will be raised as a ``ValueError``.
+For example, the Python parser raises ``ValueError`` if the two lines
+carry different satellite catalog numbers.  The accelerated parser does
+not check that the lines belong to the same satellite.
+
+To check the individual lines for transcription errors, use:
+
+>>> from sgp4.io import verify_checksum
+>>> verify_checksum(s, t)
+
+This raises ``ValueError`` for an incorrect checksum but skips a line
+if column 69 is missing or is not a digit.  A valid checksum on each
+line alone cannot tell you whether the two lines belong together.
 
 Using OMM elements instead of TLE
 ---------------------------------
