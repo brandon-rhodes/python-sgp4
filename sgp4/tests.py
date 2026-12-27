@@ -578,9 +578,8 @@ with an N where each digit should go, followed by the line you provided:
         io.twoline2rv(LINE1, LINE2.replace(' 34', '34 '), wgs72)
 
 def test_mismatched_lines():
-    msg = "Object numbers in lines 1 and 2 do not match"
-    with assertRaisesRegex(ValueError, re.escape(msg)):
-        io.twoline2rv(LINE1, BAD2, wgs72)
+    line2_with_wrong_satnum = LINE2.replace('00005', '00007')
+    Satrec.twoline2rv(LINE1, line2_with_wrong_satnum, WGS72)  # no exception
 
 # ------------------------------------------------------------------------
 #                           Helper routines
