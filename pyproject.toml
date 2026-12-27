@@ -5,7 +5,7 @@ requires = [
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sgp4"
+name = "orbit-propagator-eu"
 description = "The C++ SGP4 routine that, given an Earth satellite TLE, computes its position."
 readme = "README.rst"
 license = "MIT"
