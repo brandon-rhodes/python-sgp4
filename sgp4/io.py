@@ -8,22 +8,13 @@ from datetime import datetime
 from math import pi, pow
 from sgp4.ext import days2mdhms, invjday, jday
 from sgp4.propagation import sgp4init
+from sgp4.tle_format import (
+    compute_checksum, fix_checksum, verify_checksum,
+    _check_line_1, _check_line_2,
+)
 
 INT_RE = re.compile(r'[+-]?\d*')
 FLOAT_RE = re.compile(r'[+-]?\d*(\.\d*)?')
-
-LINE1 = '1 NNNNNC NNNNNAAA NNNNN.NNNNNNNN +.NNNNNNNN +NNNNN-N +NNNNN-N N NNNNN'
-LINE2 = '2 NNNNN NNN.NNNN NNN.NNNN NNNNNNN NNN.NNNN NNN.NNNN NN.NNNNNNNNNNNNNN'
-
-error_message = """TLE format error
-
-The Two-Line Element (TLE) format was designed for punch cards, and so
-is very strict about the position of every period, space, and digit.
-Your line does not quite match.  Here is the official format for line {0}
-with an N where each digit should go, followed by the line you provided:
-
-{1}
-{2}"""
 
 """
 /*     ----------------------------------------------------------------
@@ -138,57 +129,32 @@ def twoline2rv(longstr1, longstr2, whichconst, opsmode='i', satrec=None):
         raise ValueError('your TLE lines are broken because they contain'
                          ' non-ASCII characters:\n\n%s\n%s' % (r1, r2))
 
-    if (len(line) >= 64 and
-        line.startswith('1 ') and
-        line[8] == ' ' and
-        line[23] == '.' and
-        line[32] == ' ' and
-        line[34] == '.' and
-        line[43] == ' ' and
-        line[52] == ' ' and
-        line[61] == ' ' and
-        line[63] == ' '):
+    _check_line_1(line)
 
-        satrec.satnum_str = line[2:7]
-        satrec.classification = line[7] or 'U'
-        satrec.intldesg = line[9:17].rstrip()
-        two_digit_year = int(line[18:20])
-        satrec.epochdays = float(line[20:32])
-        satrec.ndot = float(line[33:43])
-        satrec.nddot = float(line[44] + '.' + line[45:50])
-        nexp = int(line[50:52])
-        satrec.bstar = float(line[53] + '.' + line[54:59])
-        ibexp = int(line[59:61])
-        satrec.ephtype = line[62]
-        satrec.elnum = int(line[64:68])
-    else:
-        raise ValueError(error_message.format(1, LINE1, line))
+    satrec.classification = line[7] or 'U'
+    satrec.intldesg = line[9:17].rstrip()
+    two_digit_year = int(line[18:20])
+    satrec.epochdays = float(line[20:32])
+    satrec.ndot = float(line[33:43])
+    satrec.nddot = float(line[44] + '.' + line[45:50])
+    nexp = int(line[50:52])
+    satrec.bstar = float(line[53] + '.' + line[54:59])
+    ibexp = int(line[59:61])
+    satrec.ephtype = line[62]
+    satrec.elnum = int(line[64:68])
 
     line = longstr2.rstrip()
 
-    if (len(line) >= 68 and
-        line.startswith('2 ') and
-        line[7] == ' ' and
-        line[11] == '.' and
-        line[16] == ' ' and
-        line[20] == '.' and
-        line[25] == ' ' and
-        line[33] == ' ' and
-        line[37] == '.' and
-        line[42] == ' ' and
-        line[46] == '.' and
-        line[51] == ' '):
+    _check_line_2(line)
 
-        satrec.inclo = float(line[8:16])
-        satrec.nodeo = float(line[17:25])
-        satrec.ecco = float('0.' + line[26:33].replace(' ', '0'))
-        satrec.argpo = float(line[34:42])
-        satrec.mo = float(line[43:51])
-        satrec.no_kozai = float(line[52:63])
-        satrec.revnum = line[63:68]
-    #except (AssertionError, IndexError, ValueError):
-    else:
-        raise ValueError(error_message.format(2, LINE2, line))
+    satrec.satnum_str = line[2:7]
+    satrec.inclo = float(line[8:16])
+    satrec.nodeo = float(line[17:25])
+    satrec.ecco = float('0.' + line[26:33].replace(' ', '0'))
+    satrec.argpo = float(line[34:42])
+    satrec.mo = float(line[43:51])
+    satrec.no_kozai = float(line[52:63])
+    satrec.revnum = line[63:68]
 
     #  ---- find no, ndot, nddot ----
     satrec.no_kozai = satrec.no_kozai / xpdotp; #   rad/min
@@ -242,34 +208,3 @@ def twoline2rv(longstr1, longstr2, whichconst, opsmode='i', satrec=None):
              satrec.no_kozai, satrec.nodeo, satrec)
 
     return satrec
-
-def verify_checksum(*lines):
-    """Verify the checksum of one or more TLE lines.
-
-    Raises `ValueError` if any of the lines fails its checksum, and
-    includes the failing line in the error message.
-
-    """
-    for line in lines:
-        checksum = line[68:69]
-        if not checksum.isdigit():
-            continue
-        checksum = int(checksum)
-        computed = compute_checksum(line)
-        if checksum != computed:
-            complaint = ('TLE line gives its checksum as {}'
-                         ' but in fact tallies to {}:\n{}')
-            raise ValueError(complaint.format(checksum, computed, line))
-
-def fix_checksum(line):
-    """Return a new copy of the TLE `line`, with the correct checksum appended.
-
-    This discards any existing checksum at the end of the line, if a
-    checksum is already present.
-
-    """
-    return line[:68].ljust(68) + str(compute_checksum(line))
-
-def compute_checksum(line):
-    """Compute the TLE checksum for the given line."""
-    return sum((int(c) if c.isdigit() else c == '-') for c in line[0:68]) % 10

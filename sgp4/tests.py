@@ -381,6 +381,13 @@ def test_satnum_leading_spaces():
     assertEqual(sat.classification, 'U')
     assertEqual(sat.intldesg, '21001A')
 
+def test_TLE_whose_satnums_do_not_match():
+    bad2 = LINE2.replace('00005', '00006')
+
+    # twoline2rv() does not care, and uses the second line's number.
+    sat = Satrec.twoline2rv(LINE1, bad2)
+    assertEqual(sat.satnum, 6)
+
 def test_satnum_alpha5_encoding():
     def make_sat(satnum_string):
         return Satrec.twoline2rv(LINE1.replace('00005', satnum_string),
@@ -576,10 +583,6 @@ with an N where each digit should go, followed by the line you provided:
 2 NNNNN NNN.NNNN NNN.NNNN NNNNNNN NNN.NNNN NNN.NNNN NN.NNNNNNNNNNNNNN
 2 00005 34 .268234 8.7242 1859667 331.7664  19.3264 10.82419157413667""")):
         io.twoline2rv(LINE1, LINE2.replace(' 34', '34 '), wgs72)
-
-def test_mismatched_lines():
-    line2_with_wrong_satnum = LINE2.replace('00005', '00007')
-    Satrec.twoline2rv(LINE1, line2_with_wrong_satnum, WGS72)  # no exception
 
 # ------------------------------------------------------------------------
 #                           Helper routines
