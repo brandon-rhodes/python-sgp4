@@ -341,17 +341,13 @@ def test_all_three_gravity_models_with_sgp4init():
     sat.sgp4init(WGS84, 'i', VANGUARD_ATTRS['satnum'], VANGUARD_EPOCH, *args)
     assert_wgs84(sat)
 
-GRAVITY_DIGITS = (
-    # Why don't Python and C agree more closely?
-    4 if not api.accelerated
-
-    # Otherwise, try 10 digits.  Note that at least 6 digits past the
-    # decimal point are necessary to let the test distinguish between
-    # WSG72OLD and WGS72.  See:
-    # https://github.com/conda-forge/sgp4-feedstock/pull/19
-    # https://github.com/brandon-rhodes/python-sgp4/issues/69
-    else 10
-)
+# Precision that we require when testing gravity models.  Note that at
+# least 6 digits past the decimal point are necessary to let the test
+# distinguish between WSG72OLD and WGS72.  See:
+# https://github.com/conda-forge/sgp4-feedstock/pull/19
+# https://github.com/brandon-rhodes/python-sgp4/issues/69
+#
+GRAVITY_DIGITS = 10
 
 def assert_wgs72old(sat):
     e, r, v = sat.sgp4_tsince(309.67110720001529)
