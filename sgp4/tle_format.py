@@ -6,6 +6,16 @@ Python version of `twoline2rv()`, which most users hopefully are getting
 from the C++ extension instead.
 
 """
+def validate_tle(line1, line2):
+    """Raise an exception if two lines don't look like a valid TLE."""
+    verify_checksum(line1, line2)
+    _check_line_1(line1)
+    _check_line_2(line2)
+    satnum1 = line1[2:7]
+    satnum2 = line2[2:7]
+    if satnum1 != satnum2:
+        raise ValueError(f'satnum on line 1 {satnum1!r} != line 2 {satnum2!r}')
+
 def fix_checksum(line):
     """Return a new copy of the TLE `line` with the correct checksum appended.
 

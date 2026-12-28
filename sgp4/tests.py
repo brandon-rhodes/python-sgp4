@@ -25,6 +25,7 @@ from sgp4.functions import days2mdhms, _day_of_year_to_month_day
 from sgp4.propagation import sgp4, sgp4init
 from sgp4 import api, conveniences, io, omm
 from sgp4.exporter import export_omm, export_tle
+from sgp4.tle_format import fix_checksum, validate_tle
 import sgp4.model as model
 
 _testcase = TestCase('setUp')
@@ -221,10 +222,11 @@ def test_check_satrec():
         conveniences.check_satrec(sat)
 
 def test_good_tle_checksum():
+    validate_tle(LINE1, LINE2)
     for line in LINE1, LINE2:
         checksum = int(line[-1])
         assertEqual(io.compute_checksum(line), checksum)
-        assertEqual(io.fix_checksum(line[:68]), line)
+        assertEqual(fix_checksum(line[:68]), line)
         io.verify_checksum(line)
 
 def test_bad_tle_checksum():
@@ -232,7 +234,9 @@ def test_bad_tle_checksum():
     assertEqual(checksum, '3')
     bad = LINE1[:68] + '7'
     assertRaises(ValueError, io.verify_checksum, bad)
-    assertEqual(io.fix_checksum(bad), LINE1)
+    assertEqual(fix_checksum(bad), LINE1)
+    with assertRaisesRegex(ValueError, 'checksum'):
+        validate_tle(bad, LINE2)
 
 def test_tle_export():
     """Check `export_tle()` round-trip using all the TLEs in the test file.
@@ -382,11 +386,16 @@ def test_satnum_leading_spaces():
     assertEqual(sat.intldesg, '21001A')
 
 def test_TLE_whose_satnums_do_not_match():
-    bad2 = LINE2.replace('00005', '00006')
+    bad2 = fix_checksum(LINE2.replace('00005', '00006'))
 
     # twoline2rv() does not care, and uses the second line's number.
     sat = Satrec.twoline2rv(LINE1, bad2)
     assertEqual(sat.satnum, 6)
+
+    # but check_tle() cares
+    message = "satnum on line 1 '00005' != line 2 '00006'"
+    with assertRaisesRegex(ValueError, message):
+        validate_tle(LINE1, bad2)
 
 def test_satnum_alpha5_encoding():
     def make_sat(satnum_string):
@@ -561,7 +570,7 @@ def test_non_ascii_second_line():
         io.twoline2rv(LINE1, LINE2.replace(' 34', '\xa034'), wgs72)
 
 def test_bad_first_line():
-    with assertRaisesRegex(ValueError, re.escape("""TLE format error
+    message = re.escape("""TLE format error
 
 The Two-Line Element (TLE) format was designed for punch cards, and so
 is very strict about the position of every period, space, and digit.
@@ -569,11 +578,16 @@ Your line does not quite match.  Here is the official format for line 1
 with an N where each digit should go, followed by the line you provided:
 
 1 NNNNNC NNNNNAAA NNNNN.NNNNNNNN +.NNNNNNNN +NNNNN-N +NNNNN-N N NNNNN
-1 00005U 58002B   00179.78495062  .000000234 00000-0  28098-4 0  4753""")):
-        io.twoline2rv(LINE1.replace('23 ', '234'), LINE2, wgs72)
+1 00005U 58002B   00179.78495062  .000000 23 00000-0  28098-4 0  4753""")
+
+    with assertRaisesRegex(ValueError, message):
+        validate_tle(LINE1.replace('23 ', ' 23'), LINE2)
+
+    with assertRaisesRegex(ValueError, message):
+        io.twoline2rv(LINE1.replace('23 ', ' 23'), LINE2, wgs72)
 
 def test_bad_second_line():
-    with assertRaisesRegex(ValueError, re.escape("""TLE format error
+    message = re.escape("""TLE format error
 
 The Two-Line Element (TLE) format was designed for punch cards, and so
 is very strict about the position of every period, space, and digit.
@@ -581,7 +595,12 @@ Your line does not quite match.  Here is the official format for line 2
 with an N where each digit should go, followed by the line you provided:
 
 2 NNNNN NNN.NNNN NNN.NNNN NNNNNNN NNN.NNNN NNN.NNNN NN.NNNNNNNNNNNNNN
-2 00005 34 .268234 8.7242 1859667 331.7664  19.3264 10.82419157413667""")):
+2 00005 34 .268234 8.7242 1859667 331.7664  19.3264 10.82419157413667""")
+
+    with assertRaisesRegex(ValueError, message):
+        validate_tle(LINE1, LINE2.replace(' 34', '34 '))
+
+    with assertRaisesRegex(ValueError, message):
         io.twoline2rv(LINE1, LINE2.replace(' 34', '34 '), wgs72)
 
 # ------------------------------------------------------------------------

@@ -131,17 +131,15 @@ compute ``jd`` and ``fr`` from calendar dates using ``jday()``.
 Double-checking your TLE lines
 ------------------------------
 
-Because TLE is an old punch-card fixed-width format, it’s very sensitive
-to whether exactly the right number of spaces are positioned in exactly
-the right columns.  If you suspect that your satellite elements aren’t
-getting loaded correctly, try calling the slow pure-Python version of
-``twoline2rv()``, which performs extra checks that the fast C++ doesn’t:
+If you want to verify that a pair of TLE lines are properly formatted,
+that their checksums (if present) are correct, and that the lines both
+belong to the same satellite number, then you can call this library’s
+``validate_tle()`` routine:
 
->>> from sgp4.earth_gravity import wgs72
->>> from sgp4.io import twoline2rv
->>> assert twoline2rv(s, t, wgs72)
+>>> from sgp4.tle_format import validate_tle
+>>> validate_tle(s, t)
 
-Any TLE formatting errors will be raised as a ``ValueError``.
+It will raise a ``ValueError`` if it detects a problem.
 
 Using OMM elements instead of TLE
 ---------------------------------
